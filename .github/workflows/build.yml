@@ -1,0 +1,44 @@
+name: Build Iron Wilds
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node --import tsx scripts/verify-210.ts
+      - run: node --import tsx scripts/verify-203.ts
+      - run: python3 package-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Iron-Wilds
+          path: ../deliverables/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v3.5.0 '))
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Iron-Wilds
+          path: release
+      - run: |
+          mv release/Iron-Wilds.html release/Iron-Wilds-v3.5.0.html
+          gh release create v3.5.0 release/Iron-Wilds-v3.5.0.html release/Iron-Wilds-itchio-v3.5.0.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Iron Wilds 3.5.0 | Industrial Wasteland" --notes "Download the HTML for offline play or use the ZIP for itch.io. Five building tiers, streetlights, visible cargo, industrial machinery, roadside wreckage and new combat effects."
+        env:
+          GH_TOKEN: ${{ github.token }}

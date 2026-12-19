@@ -1,0 +1,28 @@
+{
+  "name": "iron-wilds",
+  "version": "3.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test",
+    "test:v2": "node --import tsx scripts/verify-v2-model.ts && node --import tsx scripts/verify-v2-ui.ts && node --import tsx scripts/verify-v2-regressions.ts",
+    "render:v2": "node scripts/render-v2.mjs",
+    "test:patch": "node --import tsx scripts/verify-201.ts && node --import tsx scripts/verify-201-ui.ts && node --import tsx scripts/verify-201-legacy.ts && node --import tsx scripts/verify-201-gameplay.ts && node --import tsx scripts/verify-201-economy.ts",
+    "test:polish": "node --import tsx scripts/verify-202.ts && node --import tsx scripts/verify-202-ui.ts && node --import tsx scripts/verify-202-outpost.ts",
+    "render:polish": "node scripts/render-202.mjs"
+  },
+  "dependencies": {
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.1.0",
+    "@playwright/test": "1.64.1",
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

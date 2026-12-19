@@ -1,0 +1,25 @@
+/* Last theme layer: quiet phosphor instruments, critical information stays visible. */
+#field-status{width:220px;gap:5px;max-height:calc(100dvh - 220px);overflow:auto;scrollbar-width:thin;scrollbar-color:#537a66 transparent}
+.field-research,.field-weapon{padding:8px 10px;gap:3px;box-shadow:none}
+.field-research strong,.field-weapon strong{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.field-research .eyebrow{font-size:9px;letter-spacing:.8px}
+.field-research small{line-height:1.4}
+.field-weapon{display:grid;grid-template-columns:1fr auto;align-items:center}
+.field-weapon>small{grid-column:1/-1}.field-weapon>strong{font-size:11px}.field-weapon>span{font-size:11px;text-align:right}.field-weapon>span>small{display:block}
+.field-guide-button{padding:6px 9px;font-size:10px;background:#0c1b16c9;border-color:#43665380;color:#a1bdaa;text-align:left}
+.field-frontier small{display:block;line-height:1.5;margin-top:4px}
+.command-bar{gap:4px;align-items:center}.command-bar>button{padding:8px 10px;font-size:11px;min-height:35px}.command-bar kbd{margin-right:5px}
+.utility-menu{position:relative;color:#b6d6c1;flex:none}.utility-menu>summary{cursor:pointer;list-style:none;border:1px solid #496e59;padding:4px 11px;font:bold 21px monospace;min-height:35px;box-sizing:border-box;background:#0a1913}.utility-menu>summary::-webkit-details-marker{display:none}.utility-menu>summary:focus-visible{outline:2px solid #b9f4cf;outline-offset:2px}
+.utility-commands{position:absolute;bottom:calc(100% + 8px);right:0;width:230px;display:flex;flex-direction:column;gap:4px;padding:8px;background:#091710f5;border:1px solid #649475;box-shadow:0 8px 20px #0008;max-height:50dvh;overflow:auto;z-index:12}.utility-commands>button{text-align:left;font-size:12px;min-height:35px;padding:8px}
+.status-line{font-size:10px;line-height:1.5;min-height:20px}.compact-controls{color:#799b84}
+#field-status .field-alert{padding:7px 9px;line-height:1.4}
+@media(min-width:1151px){#bottom .command-bar{flex-wrap:nowrap}}
+@media(max-width:1150px){.command-bar>button{padding:7px 8px;font-size:10px}.command-bar{gap:3px}.utility-commands{right:auto;left:0}}
+@media(max-width:800px){#field-status{width:176px;max-height:calc(100dvh - 250px)}.field-research,.field-weapon{padding:6px 8px}.command-bar>button{padding:6px;font-size:10px;min-height:32px}.command-bar kbd{margin-right:3px}.status-line .compact-controls{display:none}.utility-commands{width:205px;left:auto;right:0}}
+@media(max-width:480px){#field-status{width:154px}.field-research strong{font-size:11px}.command-bar{justify-content:center}.command-bar>button{flex:0 1 auto}.utility-commands{position:fixed;bottom:110px;left:12px;right:12px;width:auto}.status-line{max-height:45px;overflow:auto}#tips{right:8px;width:min(270px,calc(100vw - 16px))}}
+@media(prefers-reduced-motion:reduce){.utility-menu,.field-research,.field-weapon{animation:none;transition:none}}
+
+/* The command bar's decorative clip also clips the popover and its hit area. */
+#bottom .command-bar:has(.utility-menu[open]){clip-path:none;overflow:visible}
+#bottom:has(.utility-menu[open]){z-index:15}
+@media(max-width:1150px){#bottom .utility-commands{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:120px;max-width:calc(100vw - 20px)}}

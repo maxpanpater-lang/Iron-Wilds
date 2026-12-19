@@ -1,0 +1,27 @@
+import TerrainWorker from './terrain.worker?worker&inline';
+import {GroundTiles,terrainChunkSteps} from './terrain';
+import type {Simulation} from './sim';
+import type {View} from './render';
+import type {Tile} from './world';
+type Job={cx:number;cy:number;priority:number};
+export type ChunkImage=HTMLCanvasElement|ImageBitmap;
+export class TerrainStream {
+ worker?:Worker;ready=false;failed=false;busy=false;generation=0;sim?:Simulation;ground?:GroundTiles;queue=new Map<string,Job>();completed=0;requested=0;mode='initializing';visible=new Set<string>();perimeter=new Set<string>();lastPlan='';fallbackScheduled=false;
+ constructor(public cache:Map<string,ChunkImage>){}
+ async init(ground:GroundTiles){this.ground=ground;if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'){this.failed=true;this.mode='cooperative';this.pump();return;}
+ try{this.worker=new TerrainWorker();this.worker.onmessage=e=>this.receive(e.data);this.worker.onerror=()=>this.fallback();const frames=[...ground.sheets.entries()].map(([key,tiles])=>[key,tiles.map(tile=>tile.getContext('2d',{willReadFrequently:true})!.getImageData(0,0,tile.width,tile.height))] as [string,ImageData[]]);const transfer=frames.flatMap(([,tiles])=>tiles.map(tile=>tile.data.buffer));this.worker.postMessage({kind:'init',frames},transfer);}catch{this.fallback();}}
+ fallback(){this.worker?.terminate();this.worker=undefined;this.failed=true;this.ready=false;this.busy=false;this.mode='cooperative';this.lastPlan='';this.pump();}
+ bind(sim:Simulation){if(this.sim===sim)return;this.sim=sim;this.generation++;this.queue.clear();for(const image of this.cache.values())if('close'in image)image.close();this.cache.clear();this.lastPlan='';this.perimeter.clear();this.visible.clear();}
+ enqueue(cx:number,cy:number,priority:number){const key=cx+','+cy;if(this.cache.has(key))return;const existing=this.queue.get(key);if(!existing){this.queue.set(key,{cx,cy,priority});this.requested++;}else existing.priority=Math.min(existing.priority,priority);}
+ plan(sim:Simulation,v:View){this.bind(sim);const px=Math.floor(sim.s.player.x/16),py=Math.floor(sim.s.player.y/16),cx=Math.floor(v.cx/16),cy=Math.floor(v.cy/16),radius=Math.min(3,Math.max(2,Math.ceil(Math.max(v.width,v.height)/(48*v.zoom)/32)+1)),rx=Math.ceil(v.width/(48*v.zoom)/32)+1,ry=Math.ceil(v.height/(48*v.zoom)/32)+1,plan=[px,py,cx,cy,radius,rx,ry,sim.explored.size].join(':');if(plan!==this.lastPlan){this.lastPlan=plan;this.queue.clear();this.visible.clear();this.perimeter.clear();for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){this.perimeter.add((px+x)+','+(py+y));this.enqueue(px+x,py+y,x*x+y*y+8);}for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++)if([0,1].some(dx=>[0,1].some(dy=>sim.explored.has((x*2+dx)+','+(y*2+dy))))){this.visible.add(x+","+y);this.enqueue(x,y,(x-cx)**2+(y-cy)**2);}}
+ this.pump();}
+ request(cx:number,cy:number){this.enqueue(cx,cy,-100);this.pump();}
+ async receive(result:any){if(result.kind==='ready'){this.ready=true;this.mode='worker';this.pump();return;}if(result.kind==='error'){this.fallback();return;}if(result.kind==='chunk'&&result.generation===this.generation&&this.sim){let image:ChunkImage;try{image=await createImageBitmap(result.pixels);}catch{const canvas=document.createElement('canvas');canvas.width=canvas.height=768;canvas.getContext('2d')!.putImageData(result.pixels,0,0);image=canvas;}if(result.generation===this.generation)this.install(result.cx,result.cy,image,result.tiles);else if('close'in image)image.close();}this.busy=false;this.pump();}
+ install(cx:number,cy:number,image:ChunkImage,tiles:[string,Tile][]){const key=cx+','+cy,old=this.cache.get(key);if(old&&'close'in old)old.close();this.cache.delete(key);this.cache.set(key,image);this.completed++;const sim=this.sim!;for(const[k,t]of tiles){if(!sim.world.cache.has(k))sim.world.cache.set(k,t);sim.world.biomeCache.set(k,t.biome);}if(sim.world.cache.size>80000){let n=0;for(const k of sim.world.cache.keys()){sim.world.cache.delete(k);sim.world.biomeCache.delete(k);if(++n>=256)break;}}
+ while(this.cache.size>Math.max(64,new Set([...this.visible,...this.perimeter]).size+8)){const key=[...this.cache.keys()].find(k=>!this.visible.has(k)&&!this.perimeter.has(k));if(!key)break;const old=this.cache.get(key)!;if('close'in old)old.close();this.cache.delete(key);}}
+ pump(){if(this.busy||!this.sim||!this.ground?.ready||!this.queue.size||(!this.ready&&!this.failed))return;const entries=[...this.queue.entries()].sort((a,b)=>a[1].priority-b[1].priority),[key,job]=entries[0];this.queue.delete(key);if(this.cache.has(key)){this.pump();return;}this.busy=true;const generation=this.generation,sim=this.sim;
+ if(this.worker&&this.ready){this.worker.postMessage({kind:'chunk',...job,generation,landing:sim.s.landing,seed:sim.s.seed,rich:sim.s.custom.rich,legacy:sim.s.legacyResourceChunks||[]});return;}
+ const steps=terrainChunkSteps(sim,job.cx,job.cy,this.ground);const slice=()=>{if(generation!==this.generation){this.busy=false;this.pump();return;}const start=performance.now();let result=steps.next();while(!result.done&&performance.now()-start<2)result=steps.next();if(!result.done){schedule(slice);return;}const tiles:[string,Tile][]=[];for(let y=job.cy*16;y<job.cy*16+16;y++)for(let x=job.cx*16;x<job.cx*16+16;x++)tiles.push([x+','+y,sim.world.tile(x,y)]);this.install(job.cx,job.cy,result.value,tiles);this.busy=false;this.pump();};schedule(slice);
+ }
+}
+function schedule(fn:()=>void){if(typeof requestIdleCallback!=='undefined')requestIdleCallback(fn,{timeout:80});else setTimeout(fn,8);}

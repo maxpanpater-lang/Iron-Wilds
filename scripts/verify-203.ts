@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {Simulation} from '../src/sim';
+const s=new Simulation(undefined,'OUTPUT-ROOM');
+s.s.buildings=[];s.s.units=[];s.s.productionReserves={};s.s.productionLimits={};
+const w=s.create('workshop',0,0);w.power=true;w.recipe='ammo';w.inv={iron:1,copper:1,stone:588};
+s.updateBuildings(5);assert.equal(w.status,'outputFull');assert.equal(w.inv.iron,1);
+w.inv.stone=582;s.updateBuildings(5);assert.equal(s.total(w.inv),600);assert.equal(w.inv.ammo,18);
+w.recipe='planks';w.inv={wood:2,stone:597};s.updateBuildings(5);assert.equal(w.inv.planks,3);assert.equal(s.total(w.inv),600);
+const panel=s.create('solar',5,0);panel.connected=true;s.s.time=120;s.updatePower(.1);assert.equal(panel.status,'working');s.s.time=360;s.updatePower(.1);assert.equal(panel.power,false);assert.equal(panel.status,'idle');
+console.log('PASS production capacity and solar transition');
