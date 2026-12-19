@@ -16,11 +16,35 @@ export function trim(c:C,b:Building,s:Simulation,v:View){
  const r=d.size*22,run=b.on&&b.power&&b.status==='working',a=run?t*2+b.id:0
  c.save();c.translate(b.x*48,b.y*48);c.rotate(b.facing||0)
  const color=plate[b.level]
+ // Keep the roof and the gun's firing arc clear. Add armor along the flanks.
+ if(v.zoom>.25&&r>=22){
+  const len=Math.min(34,r*.64),w=b.level>=4?10:7
+  for(const dir of [-1,1]){
+   c.save();c.scale(dir,dir);c.translate(-r,-len/2)
+   c.fillStyle='#0c161e';c.beginPath();c.moveTo(0,4);c.lineTo(w,-2);c.lineTo(w,len+2);c.lineTo(0,len-4);c.fill()
+   if(b.level===1){
+    c.fillStyle='#89543b';c.fillRect(1,5,4,len-9);c.fillStyle='#d08a54';c.fillRect(1,5,2,4)
+   }else{
+    c.fillStyle=b.level>=4?'#384653':'#758c93';c.fillRect(1,4,w-2,len-8)
+    c.fillStyle='#c2d2ce';c.fillRect(1,4,1,len-8)
+    for(const y of [4,len-6]){c.fillStyle='#14232f';c.fillRect(w-4,y,2,2)}
+    if(b.level>=3){
+     c.fillStyle=b.on&&b.power?color:'#526773';c.fillRect(2,5,2,len-10)
+     if(b.level>=4)for(let y=6;y<len-5;y+=5){c.fillStyle='#101822';c.fillRect(5,y,5,3);c.fillStyle='#819294';c.fillRect(5,y,4,1)}
+     if(b.level===5&&b.on&&b.power){
+      c.fillStyle='#c270ff';c.fillRect(-3,2,2,len-4)
+      c.fillStyle='#fff0ff';c.fillRect(-3,2+(len-8)*(q?(1+Math.sin(t*3))*.5:.5),3,4)
+     }
+    }
+   }
+   c.restore()
+  }
+ }
  for(const k of [-1,1]){
   c.save();c.scale(k,k);c.fillStyle='#0a161c';c.fillRect(-r,-r,15,6);c.fillRect(-r,-r,6,14)
   c.fillStyle=color;c.fillRect(1-r,1-r,12,3);c.fillRect(1-r,1-r,3,11)
   if(b.level>=4){c.fillStyle='#465358';c.fillRect(-r+5,-r+5,16,6);c.fillStyle=color;for(let i=0;i<3;i++)c.fillRect(-r+6+i*5,-r+6,2,4)}
-  if(b.level===5){c.fillStyle='#ffdcff';c.fillRect(-r,Math.sin(t*3)*r*.5*q,3,7)}
+  if(b.level===5&&b.on&&b.power){c.fillStyle='#ffdcff';c.fillRect(-r,Math.sin(t*3)*r*.5*q,3,7)}
   c.restore()
  }
  if(d.power>0){
@@ -31,6 +55,7 @@ export function trim(c:C,b:Building,s:Simulation,v:View){
   c.fillStyle='#09161c';c.fillRect(-22,r-12,44,10)
   for(let i=0;i<5;i++){const x=-21+(i*8+a*8)%40;c.fillStyle=run&&i%2?'#b18454':'#445159';c.fillRect(x,r-11,6,7)}
   c.save();c.translate(13-r,13-r);c.rotate(a)
+  c.fillStyle='#25333c';for(let j=0;j<8;j++){c.rotate(tau/8);c.fillRect(6,-2,5,4)}
   c.fillStyle='#95a7a5';for(let i=0;i<4;i++){c.rotate(tau/8);c.fillRect(-9,-2,18,4)}
   c.fillStyle='#142328';c.beginPath();c.arc(0,0,5,0,tau);c.fill();c.restore()
   if(b.type==='miner'||b.type==='logistics'){
