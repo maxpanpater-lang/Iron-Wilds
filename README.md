@@ -4,6 +4,12 @@ Explore a procedurally generated world, automate mining and freight, and defend 
 
 ## 3.5.0 • Industrial Wasteland
 
+[Download the offline HTML](https://github.com/maxpanpater-lang/Iron-Wilds/releases/download/v3.5.0/Iron-Wilds-v3.5.0.html) · [itch.io ZIP](https://github.com/maxpanpater-lang/Iron-Wilds/releases/download/v3.5.0/Iron-Wilds-itchio-v3.5.0.zip)
+
+Open the downloaded HTML in a desktop browser. Export your save from the previous copy first, then import it in the new one. For itch.io, upload the ZIP intact as an HTML game.
+
+Look for rust at tier I, bolted steel at II, neon rails at III, segmented armor at IV and animated lights at V. Lights depend on power. Some small utility structures do not use the armor overlays.
+
 Upgrade structures through five tiers. Energy storage unlocks tier IV and Precision materials unlocks tier V. Streetlights need one unit of grid power. Watch the production belts, cranes and cargo to see where goods are moving. Remote ruins can contain steel and circuits. Adjust Industrial effects in Options to reduce the additional animation load.
 
 ## 3.4.0 • Ashfall
