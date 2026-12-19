@@ -33,6 +33,8 @@ jobs:
             const a=window.__IW
             a.newGame('INDUSTRIAL35','normal')
             a.ui.open('')
+            a.settings.hints=false
+            a.ui.renderTips()
             a.view.follow=false
             a.view.zoom=.95
             const s=a.sim
@@ -46,7 +48,7 @@ jobs:
           })
           await p.waitForTimeout(5000)
           await p.screenshot({path:'tiers.png'})
-          for(let i=0;i<6;i++)console.log('10s window',await p.evaluate(async()=>{
+          for(let i=0;i<18;i++)console.log('10s window',await p.evaluate(async()=>{
             const start=performance.now()
             let n=0
             while(performance.now()-start<10000){await new Promise(requestAnimationFrame);n++}
