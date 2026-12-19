@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
+      # Split individual tests rather than grouping large files.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
