@@ -1,0 +1,63 @@
+name: Offline visual check
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/visual.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci && npm run build && python3 package-release.py
+      - run: |
+          IW_CHROME=$(which google-chrome) node --input-type=module <<'JS'
+          import { chromium } from '@playwright/test'
+          import { pathToFileURL } from 'node:url'
+          import assert from 'node:assert/strict'
+          const browser=await chromium.launch({executablePath:process.env.IW_CHROME})
+          const p=await browser.newPage({viewport:{width:1440,height:900}})
+          const errors=[]
+          p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+          await p.goto(pathToFileURL('public/Iron-Wilds.html').href+'?qa=1')
+          await p.waitForFunction(()=>window.__IW?.renderer)
+          await p.waitForTimeout(3000)
+          await p.screenshot({path:'menu.png'})
+          await p.evaluate(()=>{
+            const a=window.__IW
+            a.newGame('INDUSTRIAL35','normal')
+            a.ui.open('')
+            a.view.follow=false
+            a.view.zoom=.95
+            const s=a.sim
+            for(let i=1;i<=5;i++){
+              for(const [type,y] of [['smelter',-4],['turret',7]]){
+                const b=s.create(type,(i-3)*4,y)
+                b.level=i
+                if(!s.s.buildings.includes(b))s.s.buildings.push(b)
+              }
+            }
+          })
+          await p.waitForTimeout(5000)
+          await p.screenshot({path:'tiers.png'})
+          for(let i=0;i<6;i++)console.log('10s window',await p.evaluate(async()=>{
+            const start=performance.now()
+            let n=0
+            while(performance.now()-start<10000){await new Promise(requestAnimationFrame);n++}
+            return {fps:n*1000/(performance.now()-start),time:window.__IW.sim.s.time}
+          }))
+          await p.screenshot({path:'end.png'})
+          await browser.close()
+          assert.deepEqual(errors,[])
+          JS
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: offline-check
+          path: '*.png'
