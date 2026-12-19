@@ -157,7 +157,7 @@ Object.assign(BUILDINGS,{
  bunker:b(['Underground bunker','Unterirdischer Bunker'],['Diverts 30% of damage from nearby buildings to its hull.','Übernimmt 30 % des Schadens an nahen Gebäuden.'],{concrete:40,steel:18},1900,2,4,7,'defense','armor',7),
  radar21:b(['Radar station','Radarstation'],['Tracks contacts and forecast raid direction on the map.','Zeigt Kontakte und angekündigte Angriffsrichtung auf der Karte.'],{steel:18,circuits:12,copper:16},420,2,8,4,'defense','electronics',42)
 })
-BUILD_ORDER.push('clinic','bunker','radar21','carrier','foundryUAV','depot','pulse','plasma','batteryHQ')
+BUILD_ORDER.push('streetlamp','clinic','bunker','radar21','carrier','foundryUAV','depot','pulse','plasma','batteryHQ')
 TEXT.drone21=['Interceptor','Abfangdrohne']
 TEXT.sectorHeld=['Sector secured','Gebiet gesichert']
 TEXT.sectorLost=['Sector contested','Gebiet umkämpft']

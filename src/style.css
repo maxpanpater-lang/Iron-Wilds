@@ -119,3 +119,9 @@
  #hud .resource{max-width:100%;overflow:hidden}
  #hud .resource>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+.modal .building-actions button[data-action="upgrade"]{white-space:normal;height:auto;min-height:36px;line-height:1.35}
+.field:focus-within{outline:1px solid #65dfaa70;outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){
+ .modal{animation:iw-open .14s ease-out}
+ @keyframes iw-open{from{opacity:.6;translate:0 3px}to{opacity:1;translate:0 0}}
+}
