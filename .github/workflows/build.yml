@@ -20,6 +20,7 @@ jobs:
       - run: node --import tsx scripts/verify-210.ts
       - run: node --import tsx scripts/verify-203.ts
       - run: node --import tsx scripts/verify-350.ts
+      - run: node --import tsx scripts/verify-351.ts
       - run: python3 package-release.py
       - run: mv ../deliverables release-output
       - uses: actions/upload-artifact@v6
@@ -29,7 +30,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v3.5.0 '))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release v3.5.1 '))
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -40,7 +41,7 @@ jobs:
           name: Iron-Wilds
           path: release
       - run: |
-          mv release/Iron-Wilds.html release/Iron-Wilds-v3.5.0.html
-          gh release create v3.5.0 release/Iron-Wilds-v3.5.0.html release/Iron-Wilds-itchio-v3.5.0.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Iron Wilds 3.5.0 | Industrial Wasteland" --notes "Download the HTML for offline play or use the ZIP for itch.io. Five building tiers, streetlights, visible cargo, industrial machinery, roadside wreckage and new combat effects."
+          mv release/Iron-Wilds.html release/Iron-Wilds-v3.5.1.html
+          gh release create v3.5.1 release/Iron-Wilds-v3.5.1.html release/Iron-Wilds-itchio-v3.5.1.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Iron Wilds 3.5.1 | Industrial Wasteland" --notes "Download the HTML for offline play or use the ZIP for itch.io. Performance patch for large explored maps. Adaptive visuals reduce detail while tracking on slower devices, then restore detail when the camera settles. Disable adaptive resolution for fixed quality."
         env:
           GH_TOKEN: ${{ github.token }}
