@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, performance-351]
-    paths: ['.github/workflows/regression.yml', 'src/render.ts', 'src/visual-budget.ts', 'src/sky.ts', 'src/terrain-stream.ts', 'src/mountains.ts']
+    paths: ['tests/**', '.github/workflows/regression.yml', 'src/render.ts', 'src/visual-budget.ts', 'src/sky.ts', 'src/terrain-stream.ts', 'src/mountains.ts']
 permissions:
   contents: read
 jobs:
