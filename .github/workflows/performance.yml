@@ -2,8 +2,8 @@ name: Exploration performance
 on:
   workflow_dispatch:
   push:
-    branches: [performance-351]
-    paths: ['.github/workflows/performance.yml', 'src/render.ts']
+    branches: [performance-351, main]
+    paths: ['src/render.ts', 'src/sky.ts', 'src/visual-budget.ts', 'src/terrain-stream.ts']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: |
-          npm run dev &
+          git fetch --depth=1 origin tag v3.5.0
+          git worktree add --detach ../baseline v3.5.0
+          ln -s "$PWD/node_modules" ../baseline/node_modules
+          current=$PWD
+          for version in baseline candidate; do
+          echo "Testing $version"
+          if [ "$version" = baseline ]; then cd ../baseline; else cd "$current"; fi
+          node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort >/tmp/vite.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ >/dev/null
           IW_CHROME=$(which google-chrome) node --input-type=module <<'JS'
           import { chromium } from '@playwright/test'
@@ -55,6 +64,10 @@ jobs:
           }
           await browser.close()
           JS
+          kill "$server"
+          wait "$server" || true
+          trap - EXIT
+          done
       - uses: actions/upload-artifact@v6
         with:
           name: performance
