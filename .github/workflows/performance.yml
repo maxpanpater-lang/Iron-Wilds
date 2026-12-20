@@ -1,0 +1,61 @@
+name: Exploration performance
+on:
+  workflow_dispatch:
+  push:
+    branches: [performance-351]
+    paths: ['.github/workflows/performance.yml', 'src/render.ts']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: |
+          npm run dev &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/ >/dev/null
+          IW_CHROME=$(which google-chrome) node --input-type=module <<'JS'
+          import { chromium } from '@playwright/test'
+          const browser=await chromium.launch({executablePath:process.env.IW_CHROME,args:['--disable-gpu','--disable-software-rasterizer']})
+          const p=await browser.newPage({viewport:{width:1440,height:960}})
+          p.on('pageerror',e=>{console.error(e.message);process.exitCode=1})
+          await p.goto('http://127.0.0.1:5173/?qa=1')
+          await p.waitForFunction(()=>window.__IW?.renderer)
+          await p.evaluate(()=>{let a=window.__IW;a.newGame('STREAM-12','normal');a.ui.open('');a.settings.hints=false;a.ui.renderTips()})
+          await p.waitForFunction(()=>window.__IW.renderer.chunks.size>=25)
+          for(const mode of ['base','explore','return']){
+            console.log('METRIC',mode,JSON.stringify(await p.evaluate(async mode=>{
+              const a=window.__IW,s=a.sim,r=a.renderer,scene=a.game.scene.scenes[0]
+              const samples=[],work=[],scales={},t0=performance.now()
+              let prev=t0,last=-1
+              const original=r.render
+              r.render=function(...args){const start=performance.now();original.apply(this,args);work.push(performance.now()-start)}
+              while(performance.now()-t0<6500){
+                const now=await new Promise(requestAnimationFrame)
+                if(now-t0>500)samples.push(now-prev)
+                prev=now
+                scales[scene.renderScale]=(scales[scene.renderScale]||0)+1
+                if(mode!=='base'){
+                  s.s.player.x=(mode==='return'?1:-1)*(now-t0)*.012+(mode==='return'?-78:0)
+                  let k=Math.floor(s.s.player.x/16)
+                  if(k!==last){s.reveal();last=k}
+                }
+              }
+              r.render=original
+              const stats=x=>[.5,.95,.99].map(q=>Math.round(x.sort((a,b)=>a-b)[Math.floor(x.length*q)]*10)/10)
+              return {frames:stats(samples),work:stats(work),scales,cache:r.chunks.size,queue:r.streaming.queue.size}
+            },mode)))
+            await p.screenshot({path:mode+'.png'})
+          }
+          await browser.close()
+          JS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: performance
+          path: '*.png'
