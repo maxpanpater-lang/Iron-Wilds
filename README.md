@@ -2,6 +2,18 @@
 
 Explore a procedurally generated world, automate mining and freight, and defend your outposts while restoring the Meridian network. Single-player browser game in English and German.
 
+## 3.5.1 • Performance
+
+[Offline HTML](https://github.com/maxpanpater-lang/Iron-Wilds/releases/download/v3.5.1/Iron-Wilds-v3.5.1.html) · [itch.io ZIP](https://github.com/maxpanpater-lang/Iron-Wilds/releases/download/v3.5.1/Iron-Wilds-itchio-v3.5.1.zip)
+
+The adaptive resolution option now responds to slow browser frames as well as game work. When rendering falls behind during movement the world buffer can temporarily drop to 80% or 55% on each axis. Text and controls stay at native resolution. Detail returns when the camera settles. Turn adaptive resolution off for fixed quality. The minimap skips distant terrain and resource counts, and the terrain worker ignores duplicate work in progress.
+
+### Adding visual effects
+
+- Use `Renderer.budget` for cosmetic detail. Keep simulation, targeting, collision, warnings and input independent of the quality tier. Respect user settings including disabled effects.
+- Tier 0 draws full detail. Tier 1 reuses a low-resolution cloud canvas. Tier 2 can omit expensive secondary passes while tracking. Use `refresh(ageMs, intervalMs)` for a cached overlay and keep drawing the last valid texture between updates. Invalidate it on seed, camera bounds, zoom and settings changes. Bound its dimensions and avoid per-frame allocations.
+- Run the Exploration performance workflow to compare the tag v3.5.0 and the candidate on the same runner. It reports median, p95 and p99 milliseconds in that order. The browser regression test keeps the 85 ms p95 limit for streaming. Run Offline visual check with the soak input enabled for two hours of foreground samples. Heap readings are Chromium estimates, excluding GPU memory.
+
 ## 3.5.0 • Industrial Wasteland
 
 [Download the offline HTML](https://github.com/maxpanpater-lang/Iron-Wilds/releases/download/v3.5.0/Iron-Wilds-v3.5.0.html) · [itch.io ZIP](https://github.com/maxpanpater-lang/Iron-Wilds/releases/download/v3.5.0/Iron-Wilds-itchio-v3.5.0.zip)
