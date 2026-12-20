@@ -2,7 +2,7 @@ name: Browser regression
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, performance-351]
     paths: ['.github/workflows/regression.yml']
 permissions:
   contents: read
