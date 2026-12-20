@@ -24,8 +24,8 @@ html='<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="vie
 (dist/'README.md').write_text((root/'README.md').read_text(encoding='utf-8'),encoding='utf-8')
 (dist/'V2-GUIDE.md').write_text((root/'V2-GUIDE.md').read_text(encoding='utf-8'),encoding='utf-8')
 (dist/'PHASER-LICENSE.md').write_text(license,encoding='utf-8')
-archive=out/'Iron-Wilds-itchio-v3.5.0.zip'
-temporary=root/'.qa'/'release-v3.5.0.zip'
+archive=out/'Iron-Wilds-itchio-v3.5.1.zip'
+temporary=root/'.qa'/'release-v3.5.1.zip'
 temporary.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(temporary,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     for p in sorted(dist.rglob('*')):
