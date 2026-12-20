@@ -1,6 +1,11 @@
 name: Offline visual check
 on:
   workflow_dispatch:
+    inputs:
+      soak:
+        description: Measure two real hours in the offline build
+        type: boolean
+        default: false
   push:
     paths: ['.github/workflows/visual.yml']
 permissions:
@@ -8,7 +13,9 @@ permissions:
 jobs:
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 140
+    env:
+      WINDOWS: ${{ inputs.soak && '720' || '18' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -48,12 +55,24 @@ jobs:
           })
           await p.waitForTimeout(5000)
           await p.screenshot({path:'tiers.png'})
-          for(let i=0;i<18;i++)console.log('10s window',await p.evaluate(async()=>{
+          const samples=[]
+          for(let i=0;i<Number(process.env.WINDOWS);i++){
+            const metric=await p.evaluate(async()=>{
             const start=performance.now()
             let n=0
             while(performance.now()-start<10000){await new Promise(requestAnimationFrame);n++}
-            return {fps:n*1000/(performance.now()-start),time:window.__IW.sim.s.time}
-          }))
+            const a=window.__IW
+            return {fps:n*1000/(performance.now()-start),time:a.sim.s.time,heap:performance.memory?.usedJSHeapSize,chunks:a.renderer.chunks.size,queue:a.renderer.streaming.queue.size,tier:a.renderer.budget.tier}
+            })
+            console.log('10s window',i,metric)
+            samples.push(metric)
+          }
+          const avg=arr=>arr.reduce((s,v)=>s+v.fps,0)/arr.length
+          const early=avg(samples.slice(1,7)),late=avg(samples.slice(-6))
+          console.log('FPS comparison',early,late)
+          if(late<early*.8)console.warn('::warning::Mean frame rate fell by over 20%. Review the saved metrics and scene.')
+          const {writeFileSync}=await import('node:fs')
+          writeFileSync('timings.json',JSON.stringify(samples))
           await p.screenshot({path:'end.png'})
           await browser.close()
           assert.deepEqual(errors,[])
@@ -62,4 +81,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: offline-check
-          path: '*.png'
+          path: |
+            *.png
+            timings.json
