@@ -35,7 +35,33 @@ function bank(seed:number){
 }
 export class Sky {
  private banks=[bank(42),bank(89),bank(312),bank(634)]
- draw(c:C,s:Simulation,v:View,w:Weather){
+ private layer?:HTMLCanvasElement
+ private key=''
+ private x=0
+ private y=0
+ private updated=-Infinity
+ draw(c:C,s:Simulation,v:View,w:Weather,budget?:import('./visual-budget').VisualBudget){
+  if(v.weatherEffects==='off'||v.cloudDensity===0)return
+  if(!budget||!budget.tier){this.key='';return this.paint(c,s,v,w)}
+  // Rasterize low-frequency light and mist with overscan, anchored in world coordinates.
+  const pad=96, width=v.width+2*pad,height=v.height+2*pad
+  const key=[s.world.seed,width,height,v.zoom,w.kind,v.cloudDensity,v.cloudShadows,v.weatherEffects,v.quality].join('/')
+  const now=performance.now(),scale=Math.min(.33,768/width,768/height)
+  const layer=this.layer??=document.createElement('canvas')
+  const dx=v.cx*48,dy=v.cy*48
+  if(this.key!==key||Math.max(Math.abs(this.x-dx),Math.abs(this.y-dy))*v.zoom>pad-4||
+     budget.refresh(now-this.updated,budget.tier===2?120:65,now)){
+   this.key=key;this.x=dx;this.y=dy;this.updated=now
+   const ww=Math.ceil(width*scale),hh=Math.ceil(height*scale)
+   if(layer.width!==ww||layer.height!==hh){layer.width=ww;layer.height=hh}
+   const g=layer.getContext('2d')!
+   g.resetTransform();g.clearRect(0,0,ww,hh)
+   g.translate(ww/2,hh/2);g.scale(ww/width*v.zoom,hh/height*v.zoom);g.translate(-dx,-dy)
+   this.paint(g,s,{...v,width,height,quality:'low'},w)
+  }
+  c.drawImage(layer,this.x-width/2/v.zoom,this.y-height/2/v.zoom,width/v.zoom,height/v.zoom)
+ }
+ private paint(c:C,s:Simulation,v:View,w:Weather){
   const density=v.cloudDensity??1
   if(v.weatherEffects==='off'||density===0)return
   const t=s.s.time,seed=s.world.seed,wind=w.drift??0
